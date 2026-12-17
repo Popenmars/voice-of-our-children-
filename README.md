@@ -36,7 +36,7 @@ A safe, welcoming web platform where children and young people can talk to a sup
 - **Validation:** Zod v4 + React Hook Form (`@hookform/resolvers`)
 - **Editor:** TipTap 3 (`@tiptap/react`, StarterKit, Image, Placeholder)
 - **Email:** Resend REST API (falls back to `storage/outbox` JSON files when no API key is configured)
-- **Files:** Private uploads in `./storage`, HMAC-signed attachment URLs, public images served via `/api/media/[id]`
+- **Files:** Cloudinary storage (private authenticated delivery for message attachments, public uploads for story media; falls back to `./storage` locally when Cloudinary is unset), HMAC-signed attachment URLs, public images served via `/api/media/[id]`
 - **Real-time:** Server-Sent Events (`/api/messaging/stream`) with polling fallback
 - **Icons:** lucide-react
 
@@ -72,7 +72,11 @@ Copy `.env.example` to `.env` and fill in at least `DATABASE_URL`, `AUTH_SECRET`
 | `ADMIN_EMAIL` | seed | Initial super administrator email |
 | `ADMIN_PASSWORD` | seed | Initial super administrator password (min 12 chars) |
 | `ADMIN_NAME` | no | Initial administrator display name |
-| `STORAGE_DIR` | no | Private upload directory (default `./storage`) |
+| `STORAGE_DIR` | no | Local upload/outbox directory used when Cloudinary is unset (default `./storage`) |
+| `CLOUDINARY_CLOUD_NAME` | prod | Cloud name from the Cloudinary dashboard |
+| `CLOUDINARY_API_KEY` | prod | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | prod | Cloudinary API secret |
+| `CLOUDINARY_FOLDER` | no | Folder for uploaded assets (default `voice-of-our-children`) |
 
 ### 4. Set up the database
 
@@ -180,7 +184,8 @@ Typography: **Fraunces** (display) and **Manrope** (body). Utilities: `.containe
 
 ## Notes
 
-- Uploaded files are stored outside the public folder. Back up `storage/` (or `STORAGE_DIR`) together with the database.
+- Uploaded files are stored in Cloudinary when `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are set (required on serverless hosts). Without Cloudinary they fall back to `storage/` (or `STORAGE_DIR`); back that folder up together with the database if used.
 - Without `RESEND_API_KEY`, emails (password resets, contact notifications) are written to `storage/outbox/*.json` for local inspection.
+- Cloudinary free accounts block delivery of PDF and ZIP files by default. If message attachments need PDFs, enable **Allow delivery of PDF and ZIP files** in the Cloudinary Console under Settings → Security.
 - Production deployment: set all environment variables, run `npm run db:deploy`, build with `npm run build`, and start with `npm start`.
 # voice-of-our-children-

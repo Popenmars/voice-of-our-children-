@@ -123,7 +123,15 @@ export async function POST(request: Request, context: RouteContext) {
   const stored: { key: string; file: ValidatedUpload }[] = [];
   try {
     for (const file of validated) {
-      stored.push({ key: await saveUpload(file.buffer, file.extension), file });
+      stored.push({
+        key: await saveUpload(file.buffer, {
+          extension: file.extension,
+          mimeType: file.mimeType,
+          kind: file.kind,
+          visibility: "PRIVATE",
+        }),
+        file,
+      });
     }
   } catch (error) {
     console.error("[messaging] Failed to store attachment:", (error as Error).message);

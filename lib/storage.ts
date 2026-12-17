@@ -2,13 +2,139 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getAuthSecret, getStorageDir } from "@/lib/env";
+import { v2 as cloudinary } from "cloudinary";
+import { getAuthSecret, getCloudinaryConfig, getCloudinaryFolder, getStorageDir } from "@/lib/env";
+import type { AttachmentKindValue } from "@/lib/constants";
 
 const STORAGE_KEY_PATTERN = /^[a-f0-9-]{36}\.[a-z0-9]{2,5}$/i;
+const CLOUDINARY_KEY_PREFIX = "cloudinary:";
 
-export async function saveUpload(buffer: Buffer, extension: string): Promise<string> {
+type CloudinaryResourceType = "image" | "video" | "raw";
+type CloudinaryDeliveryType = "upload" | "authenticated";
+
+type CloudinaryRef = {
+  resourceType: CloudinaryResourceType;
+  deliveryType: CloudinaryDeliveryType;
+  format: string;
+  publicId: string;
+};
+
+export type SaveUploadOptions = {
+  extension: string;
+  mimeType: string;
+  kind: AttachmentKindValue;
+  visibility: "PRIVATE" | "PUBLIC";
+};
+
+function configureCloudinary(): boolean {
+  const config = getCloudinaryConfig();
+  if (!config) return false;
+  cloudinary.config({
+    cloud_name: config.cloudName,
+    api_key: config.apiKey,
+    api_secret: config.apiSecret,
+    secure: true,
+  });
+  return true;
+}
+
+function resourceTypeFor(kind: AttachmentKindValue): CloudinaryResourceType {
+  if (kind === "IMAGE") return "image";
+  if (kind === "AUDIO") return "video";
+  return "raw";
+}
+
+function encodeCloudinaryKey(ref: CloudinaryRef): string {
+  return `${CLOUDINARY_KEY_PREFIX}${ref.resourceType}:${ref.deliveryType}:${ref.format}:${ref.publicId}`;
+}
+
+function parseCloudinaryKey(key: string): CloudinaryRef | null {
+  if (!key.startsWith(CLOUDINARY_KEY_PREFIX)) return null;
+  const [resourceType, deliveryType, format, ...publicIdParts] = key
+    .slice(CLOUDINARY_KEY_PREFIX.length)
+    .split(":");
+  const publicId = publicIdParts.join(":");
+  if (!publicId) return null;
+  if (resourceType !== "image" && resourceType !== "video" && resourceType !== "raw") return null;
+  if (deliveryType !== "upload" && deliveryType !== "authenticated") return null;
+  if (!/^[a-z0-9]*$/i.test(format)) return null;
+  return { resourceType, deliveryType, format, publicId };
+}
+
+async function saveToCloudinary(buffer: Buffer, options: SaveUploadOptions): Promise<string> {
+  if (!configureCloudinary()) {
+    throw new Error("Cloudinary is not configured.");
+  }
+  const resourceType = resourceTypeFor(options.kind);
+  const deliveryType: CloudinaryDeliveryType =
+    options.visibility === "PRIVATE" ? "authenticated" : "upload";
+  const extension = options.extension.startsWith(".")
+    ? options.extension.toLowerCase()
+    : `.${options.extension.toLowerCase()}`;
+  const folder = getCloudinaryFolder();
+  const id = randomUUID();
+  const publicId = resourceType === "raw" ? `${folder}/${id}${extension}` : `${folder}/${id}`;
+
+  const result = await cloudinary.uploader.upload(buffer, {
+    resource_type: resourceType,
+    type: deliveryType,
+    public_id: publicId,
+    filename: `${id}${extension}`,
+    unique_filename: false,
+    overwrite: false,
+  });
+
+  const format =
+    resourceType === "raw" ? "" : result.format || extension.replace(/^\./, "");
+  return encodeCloudinaryKey({
+    resourceType,
+    deliveryType,
+    format,
+    publicId: result.public_id || publicId,
+  });
+}
+
+async function readFromCloudinary(ref: CloudinaryRef): Promise<Buffer> {
+  if (!configureCloudinary()) {
+    throw new Error("Cloudinary is not configured.");
+  }
+  const url =
+    ref.deliveryType === "authenticated"
+      ? cloudinary.utils.private_download_url(ref.publicId, ref.format, {
+          resource_type: ref.resourceType,
+          type: "authenticated",
+          expires_at: Math.floor(Date.now() / 1000) + 60,
+        })
+      : cloudinary.url(ref.publicId, {
+          resource_type: ref.resourceType,
+          type: "upload",
+          format: ref.format || undefined,
+          secure: true,
+        });
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) {
+    console.error(`[storage] Cloudinary download failed with status ${response.status}.`);
+    throw new Error("Uploaded file could not be retrieved.");
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function deleteFromCloudinary(ref: CloudinaryRef): Promise<void> {
+  if (!configureCloudinary()) return;
+  await cloudinary.uploader.destroy(ref.publicId, {
+    resource_type: ref.resourceType,
+    type: ref.deliveryType,
+    invalidate: true,
+  });
+}
+
+export async function saveUpload(buffer: Buffer, options: SaveUploadOptions): Promise<string> {
+  if (getCloudinaryConfig()) {
+    return saveToCloudinary(buffer, options);
+  }
   const dir = getStorageDir();
   await mkdir(dir, { recursive: true });
+  const extension = options.extension.replace(/^\./, "");
   const key = `${randomUUID()}.${extension}`;
   await writeFile(path.join(/*turbopackIgnore: true*/ dir, key), buffer, { flag: "wx", mode: 0o600 });
   return key;
@@ -27,10 +153,23 @@ export function resolveStoragePath(key: string): string {
 }
 
 export async function readUpload(key: string): Promise<Buffer> {
+  const ref = parseCloudinaryKey(key);
+  if (ref) {
+    return readFromCloudinary(ref);
+  }
   return readFile(resolveStoragePath(key));
 }
 
 export async function deleteUpload(key: string): Promise<void> {
+  const ref = parseCloudinaryKey(key);
+  if (ref) {
+    try {
+      await deleteFromCloudinary(ref);
+    } catch (error) {
+      console.error("[storage] Cloudinary delete failed:", (error as Error).message);
+    }
+    return;
+  }
   try {
     await unlink(resolveStoragePath(key));
   } catch {

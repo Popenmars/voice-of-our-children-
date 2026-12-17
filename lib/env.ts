@@ -21,6 +21,26 @@ export function getContactEmail(): string | null {
   return process.env.CONTACT_EMAIL?.trim() || null;
 }
 
+export type CloudinaryConfig = {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+};
+
+export function getCloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
+}
+
+export function getCloudinaryFolder(): string {
+  const raw = process.env.CLOUDINARY_FOLDER?.trim() || "voice-of-our-children";
+  const cleaned = raw.replace(/[^A-Za-z0-9/_-]/g, "").replace(/^\/+|\/+$/g, "");
+  return cleaned || "voice-of-our-children";
+}
+
 export function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
 }

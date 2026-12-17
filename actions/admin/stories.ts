@@ -148,7 +148,14 @@ export async function saveStoryAction(
 
   try {
     for (const image of newFiles) {
-      newKeys.push(await saveUpload(image.buffer, image.extension));
+      newKeys.push(
+        await saveUpload(image.buffer, {
+          extension: image.extension,
+          mimeType: image.mimeType,
+          kind: "IMAGE",
+          visibility: "PUBLIC",
+        }),
+      );
     }
   } catch (error) {
     console.error("[stories] Failed to store uploaded image:", (error as Error).message);

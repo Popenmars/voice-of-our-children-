@@ -48,7 +48,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const storageKey = await saveUpload(validated.file.buffer, validated.file.extension);
+    const storageKey = await saveUpload(validated.file.buffer, {
+      extension: validated.file.extension,
+      mimeType: validated.file.mimeType,
+      kind: "IMAGE",
+      visibility: "PUBLIC",
+    });
     const attachment = await prisma.attachment.create({
       data: {
         storageKey,
