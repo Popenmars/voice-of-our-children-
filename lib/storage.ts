@@ -8,6 +8,18 @@ import type { AttachmentKindValue } from "@/lib/constants";
 
 const STORAGE_KEY_PATTERN = /^[a-f0-9-]{36}\.[a-z0-9]{2,5}$/i;
 const CLOUDINARY_KEY_PREFIX = "cloudinary:";
+const CLOUDINARY_RETRY_ATTEMPTS = 3;
+const TRANSIENT_CLOUDINARY_STATUS_CODES = new Set([408, 420, 429, 500, 502, 503, 504]);
+const TRANSIENT_NETWORK_CODES = new Set([
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENOTFOUND",
+  "EPIPE",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
 
 type CloudinaryResourceType = "image" | "video" | "raw";
 type CloudinaryDeliveryType = "upload" | "authenticated";
@@ -18,6 +30,45 @@ type CloudinaryRef = {
   format: string;
   publicId: string;
 };
+
+type CloudinaryFailure = {
+  code?: string;
+  http_code?: number;
+  name?: string;
+  message?: string;
+  statusCode?: number;
+};
+
+function isTransientCloudinaryFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const failure = error as CloudinaryFailure;
+  const status = failure.http_code ?? failure.statusCode;
+  if (typeof status === "number" && TRANSIENT_CLOUDINARY_STATUS_CODES.has(status)) {
+    return true;
+  }
+  if (failure.code && TRANSIENT_NETWORK_CODES.has(failure.code)) return true;
+  if (failure.name === "TimeoutError") return true;
+  const description = `${failure.name ?? ""} ${failure.message ?? ""}`.toLowerCase();
+  return /timeout|timed out|econnreset|etimedout|eai_again|socket hang up|too many requests|status code - 5\d\d/.test(
+    description,
+  );
+}
+
+async function withCloudinaryRetry<T>(operation: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= CLOUDINARY_RETRY_ATTEMPTS; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt === CLOUDINARY_RETRY_ATTEMPTS || !isTransientCloudinaryFailure(error)) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
+    }
+  }
+  throw lastError;
+}
 
 export type SaveUploadOptions = {
   extension: string;
@@ -75,14 +126,16 @@ async function saveToCloudinary(buffer: Buffer, options: SaveUploadOptions): Pro
   const id = randomUUID();
   const publicId = resourceType === "raw" ? `${folder}/${id}${extension}` : `${folder}/${id}`;
 
-  const result = await cloudinary.uploader.upload(buffer, {
-    resource_type: resourceType,
-    type: deliveryType,
-    public_id: publicId,
-    filename: `${id}${extension}`,
-    unique_filename: false,
-    overwrite: false,
-  });
+  const result = await withCloudinaryRetry(() =>
+    cloudinary.uploader.upload(buffer, {
+      resource_type: resourceType,
+      type: deliveryType,
+      public_id: publicId,
+      filename: `${id}${extension}`,
+      unique_filename: false,
+      overwrite: false,
+    }),
+  );
 
   const format =
     resourceType === "raw" ? "" : result.format || extension.replace(/^\./, "");

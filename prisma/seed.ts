@@ -1,4 +1,5 @@
 import "dotenv/config";
+import net from "node:net";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
@@ -9,6 +10,7 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is required to seed the database.");
 }
 
+net.setDefaultAutoSelectFamilyAttemptTimeout(1500);
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 const categories = [

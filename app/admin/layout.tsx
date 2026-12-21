@@ -18,8 +18,11 @@ export default async function AdminLayout({
 }) {
   const admin = await requireAdmin();
 
-  const [unreadConversations, newEnquiries] = await Promise.all([
+  const [unreadConversations, deletedConversations, newEnquiries] = await Promise.all([
     prisma.conversation.count({ where: { adminUnreadCount: { gt: 0 } } }),
+    prisma.conversation.count({
+      where: { userDeletedAt: { not: null }, adminDeletionNoticeReadAt: null },
+    }),
     prisma.contactEnquiry.count({ where: { status: "NEW" } }),
   ]);
 
@@ -31,6 +34,7 @@ export default async function AdminLayout({
         role: admin.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN",
       }}
       unreadConversations={unreadConversations}
+      deletedConversations={deletedConversations}
       newEnquiries={newEnquiries}
     >
       {children}

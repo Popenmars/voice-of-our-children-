@@ -10,6 +10,7 @@ import { registerAction } from "@/actions/auth";
 import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError, FieldHint } from "@/components/ui/form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, Spinner } from "@/components/ui/feedback";
 
 export function RegisterForm() {
@@ -98,9 +99,8 @@ export function RegisterForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="register-password">Password</Label>
-          <Input
+          <PasswordInput
             id="register-password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
             aria-invalid={errors.password ? "true" : "false"}
@@ -111,9 +111,8 @@ export function RegisterForm() {
         </div>
         <div>
           <Label htmlFor="register-confirm">Confirm password</Label>
-          <Input
+          <PasswordInput
             id="register-confirm"
-            type="password"
             autoComplete="new-password"
             placeholder="Repeat your password"
             aria-invalid={errors.confirmPassword ? "true" : "false"}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, Mail, ShieldAlert, UserRound } from "lucide-react";
+import { ArrowLeft, Clock, Mail, ShieldAlert, Trash2, UserRound } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { getMessagesForConversation } from "@/lib/messaging/access";
@@ -12,6 +12,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { ChatView } from "@/components/messaging/chat-view";
 import { ConversationControls } from "@/components/admin/conversation-controls";
+import { AcknowledgeDeletionNotice } from "@/components/admin/acknowledge-deletion-notice";
 
 export const metadata: Metadata = {
   title: "Conversation",
@@ -49,8 +50,8 @@ export default async function AdminConversationPage({
       : conversation.user?.name || conversation.user?.email || "Registered user";
 
   return (
-    <>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col md:h-[calc(100dvh-6rem)] md:overflow-hidden">
+      <div className="mb-3 flex shrink-0 flex-wrap items-start justify-between gap-4">
         <div>
           <Link
             href="/admin/conversations"
@@ -59,10 +60,10 @@ export default async function AdminConversationPage({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to conversations
           </Link>
-          <h1 className="mt-3 font-display text-2xl font-semibold text-primary-deep sm:text-3xl">
+          <h1 className="mt-2 font-display text-2xl font-semibold text-primary-deep sm:text-3xl">
             Conversation with {visitorName}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Badge variant={conversation.type === "ANONYMOUS" ? "outline" : "purple"}>
               {conversation.type === "ANONYMOUS" ? "Anonymous" : "Registered"}
             </Badge>
@@ -73,6 +74,12 @@ export default async function AdminConversationPage({
                 Safeguarding flag
               </Badge>
             ) : null}
+            {conversation.userDeletedAt ? (
+              <Badge variant="red">
+                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                Deleted by user
+              </Badge>
+            ) : null}
             <span className="text-xs text-muted">
               Started {formatDateTime(conversation.createdAt)} · Last activity{" "}
               {formatDateTime(conversation.lastMessageAt)}
@@ -81,8 +88,26 @@ export default async function AdminConversationPage({
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
-        <div className="min-w-0">
+      {conversation.userDeletedAt ? (
+        <div className="mb-3 flex shrink-0 items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-2.5 text-sm text-danger-dark">
+          <Trash2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">This conversation was deleted by the user</p>
+            <p className="text-xs leading-relaxed">
+              Hidden from the user&apos;s Messages page since{" "}
+              {formatDateTime(conversation.userDeletedAt)}. It is kept here for safeguarding and
+              records.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {conversation.userDeletedAt && !conversation.adminDeletionNoticeReadAt ? (
+        <AcknowledgeDeletionNotice conversationId={conversation.id} />
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[minmax(0,1fr)_350px] xl:gap-6">
+        <div className="min-h-0 min-w-0">
           <ChatView
             viewer="admin"
             conversation={{
@@ -97,8 +122,8 @@ export default async function AdminConversationPage({
           />
         </div>
 
-        <aside className="space-y-5">
-          <Card className="p-5">
+        <aside className="min-h-0 space-y-4 overflow-y-auto pr-0.5">
+          <Card className="p-4 xl:p-5">
             <h2 className="font-display text-lg font-semibold text-primary-deep">Visitor</h2>
             {conversation.type === "REGISTERED" && conversation.user ? (
               <div className="mt-3 space-y-3 text-sm">
@@ -148,7 +173,7 @@ export default async function AdminConversationPage({
             )}
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-4 xl:p-5">
             <h2 className="mb-4 font-display text-lg font-semibold text-primary-deep">
               Manage conversation
             </h2>
@@ -167,6 +192,6 @@ export default async function AdminConversationPage({
           </Card>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

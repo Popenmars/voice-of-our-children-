@@ -41,7 +41,7 @@ export async function GET(request: Request, context: RouteContext) {
       ...(afterDate ? { createdAt: { gte: afterDate } } : {}),
     },
     orderBy: { createdAt: "asc" },
-    take: afterDate ? 100 : MESSAGE_PAGE_LIMIT,
+    take: afterDate ? 100 : -MESSAGE_PAGE_LIMIT,
     include: { attachments: true },
   });
 

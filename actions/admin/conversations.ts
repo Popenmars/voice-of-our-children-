@@ -108,6 +108,30 @@ export async function updateConversationAction(
   return actionOk(undefined, "Conversation updated.");
 }
 
+export async function acknowledgeConversationDeletionNoticeAction(
+  conversationId: string,
+): Promise<ActionResult> {
+  await requireAdmin();
+
+  const updated = await prisma.conversation.updateMany({
+    where: {
+      id: conversationId,
+      userDeletedAt: { not: null },
+      adminDeletionNoticeReadAt: null,
+    },
+    data: { adminDeletionNoticeReadAt: new Date() },
+  });
+
+  if (updated.count === 0) {
+    return actionOk(undefined, "Deletion notice already reviewed.");
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/admin/conversations");
+  revalidatePath(`/admin/conversations/${conversationId}`);
+  return actionOk(undefined, "Deletion notice reviewed.");
+}
+
 export async function updateEnquiryStatusAction(
   enquiryId: string,
   status: "NEW" | "READ" | "ARCHIVED",

@@ -8,7 +8,8 @@ import { KeyRound } from "lucide-react";
 import { changePasswordAction } from "@/actions/auth";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validation/auth";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError, FieldHint } from "@/components/ui/form";
+import { Label, FieldError, FieldHint } from "@/components/ui/form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, Spinner } from "@/components/ui/feedback";
 
 export function ChangePasswordForm() {
@@ -64,9 +65,8 @@ export function ChangePasswordForm() {
 
       <div>
         <Label htmlFor="current-password">Current password</Label>
-        <Input
+        <PasswordInput
           id="current-password"
-          type="password"
           autoComplete="current-password"
           aria-invalid={errors.currentPassword ? "true" : "false"}
           {...register("currentPassword")}
@@ -77,9 +77,8 @@ export function ChangePasswordForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="new-password">New password</Label>
-          <Input
+          <PasswordInput
             id="new-password"
-            type="password"
             autoComplete="new-password"
             aria-invalid={errors.newPassword ? "true" : "false"}
             {...register("newPassword")}
@@ -89,9 +88,8 @@ export function ChangePasswordForm() {
         </div>
         <div>
           <Label htmlFor="confirm-new-password">Confirm new password</Label>
-          <Input
+          <PasswordInput
             id="confirm-new-password"
-            type="password"
             autoComplete="new-password"
             aria-invalid={errors.confirmPassword ? "true" : "false"}
             {...register("confirmPassword")}

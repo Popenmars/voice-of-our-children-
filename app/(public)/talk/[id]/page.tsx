@@ -31,9 +31,9 @@ export default async function AnonymousConversationPage({
   const code = isAdmin ? null : await findAnonymousTokenForHash(conversation.anonTokenHash);
 
   return (
-    <>
-      <section className="border-b border-line bg-white">
-        <div className="container-page py-7 sm:py-9">
+    <div className="md:flex md:h-[calc(100dvh-4.5rem)] md:flex-col md:overflow-hidden">
+      <section className="shrink-0 border-b border-line bg-white">
+        <div className="container-page py-5 md:py-3 lg:py-4">
           <Link
             href={isAdmin ? `/admin/conversations/${conversation.id}` : "/talk"}
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark"
@@ -41,18 +41,18 @@ export default async function AnonymousConversationPage({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {isAdmin ? "Back to admin conversation" : "Back to Talk to us"}
           </Link>
-          <h1 className="mt-4 font-display text-3xl font-semibold text-primary-deep sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-2xl font-semibold text-primary-deep sm:text-3xl">
             Your private conversation
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
             This space is just between you and our team. Take your time — you can add to it
             whenever you are ready.
           </p>
         </div>
       </section>
 
-      <section className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-10">
-        <div className="min-w-0">
+      <section className="container-page grid min-h-0 flex-1 gap-4 py-5 md:grid-cols-[minmax(0,1fr)_240px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden md:py-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 lg:py-4">
+        <div className="min-h-0 min-w-0">
           <ChatView
             viewer={isAdmin ? "admin" : "anonymous"}
             conversation={{
@@ -67,7 +67,7 @@ export default async function AnonymousConversationPage({
           />
         </div>
 
-        <aside className="space-y-5">
+        <aside className="min-h-0 space-y-4 overflow-y-auto pr-0.5">
           {code ? <AccessCodeCard code={code} /> : null}
 
           <div className="rounded-2xl border border-danger/20 bg-danger-soft/60 p-5 text-sm leading-relaxed">
@@ -101,6 +101,6 @@ export default async function AnonymousConversationPage({
           ) : null}
         </aside>
       </section>
-    </>
+    </div>
   );
 }

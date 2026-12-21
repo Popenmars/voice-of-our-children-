@@ -1,5 +1,6 @@
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
+import { ChatAwareFooter } from "@/components/layout/chat-aware-layout";
 
 export default function PublicLayout({
   children,
@@ -12,7 +13,9 @@ export default function PublicLayout({
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <PublicFooter />
+      <ChatAwareFooter>
+        <PublicFooter />
+      </ChatAwareFooter>
     </div>
   );
 }

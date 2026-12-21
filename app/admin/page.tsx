@@ -9,6 +9,7 @@ import {
   Plus,
   Settings,
   ShieldAlert,
+  Trash2,
   Users,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -30,6 +31,7 @@ export default async function AdminOverviewPage() {
     openConversations,
     unreadConversations,
     flaggedConversations,
+    deletionNotices,
     newEnquiries,
     activeUsers,
     publishedStories,
@@ -41,6 +43,9 @@ export default async function AdminOverviewPage() {
     prisma.conversation.count({ where: { status: "OPEN" } }),
     prisma.conversation.count({ where: { adminUnreadCount: { gt: 0 } } }),
     prisma.conversation.count({ where: { safeguardingFlag: true, status: { not: "RESOLVED" } } }),
+    prisma.conversation.count({
+      where: { userDeletedAt: { not: null }, adminDeletionNoticeReadAt: null },
+    }),
     prisma.contactEnquiry.count({ where: { status: "NEW" } }),
     prisma.user.count({ where: { role: "USER", status: "ACTIVE", deletedAt: null } }),
     prisma.story.count({ where: { status: "PUBLISHED" } }),
@@ -116,6 +121,23 @@ export default async function AdminOverviewPage() {
         title={`Welcome back${admin.name ? `, ${admin.name.split(" ")[0]}` : ""}`}
         description="Here is what is happening across conversations, stories and enquiries today."
       />
+
+      {deletionNotices > 0 ? (
+        <Link
+          href="/admin/conversations?deleted=1"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3.5 text-sm text-danger-dark shadow-card transition-colors hover:border-danger/50 sm:px-5"
+        >
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {deletionNotices} conversation{deletionNotices === 1 ? "" : "s"} deleted by{" "}
+            {deletionNotices === 1 ? "a user" : "users"} — review the record
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide">
+            View
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </Link>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => {
@@ -201,6 +223,12 @@ export default async function AdminOverviewPage() {
                           <Badge variant="red">
                             <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                             Safeguarding
+                          </Badge>
+                        ) : null}
+                        {conversation.userDeletedAt ? (
+                          <Badge variant="red">
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Deleted by user
                           </Badge>
                         ) : null}
                         {conversation.adminUnreadCount > 0 ? (

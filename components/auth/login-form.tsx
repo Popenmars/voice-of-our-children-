@@ -10,6 +10,7 @@ import { loginAction } from "@/actions/auth";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, Spinner } from "@/components/ui/feedback";
 
 export function LoginForm({ next }: { next?: string }) {
@@ -81,9 +82,8 @@ export function LoginForm({ next }: { next?: string }) {
             Forgot your password?
           </Link>
         </div>
-        <Input
+        <PasswordInput
           id="login-password"
-          type="password"
           autoComplete="current-password"
           placeholder="Enter your password"
           aria-invalid={errors.password ? "true" : "false"}

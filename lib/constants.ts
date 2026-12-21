@@ -11,9 +11,8 @@ export const BRAND = {
   white: "#FFFFFF",
 } as const;
 
-export const QUICK_EXIT_URL = "https://www.google.com/search?q=weather";
-
 export const MAX_MESSAGE_LENGTH = 4000;
+export const MESSAGE_EDIT_WINDOW_MS = 5 * 60 * 1000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 3;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_EDITOR_IMAGE_BYTES = 8 * 1024 * 1024;

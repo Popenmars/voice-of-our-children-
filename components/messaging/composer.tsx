@@ -20,7 +20,15 @@ import {
 import { cn, formatBytes } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/feedback";
-import type { ClientMessage } from "@/lib/messaging/serialize";
+
+export type ComposerSendInput = {
+  body: string;
+  files: File[];
+};
+
+export type ComposerSendResult =
+  | { ok: true }
+  | { ok: false; error: string; clearInput: boolean };
 
 type AttachmentDraft = {
   id: string;
@@ -60,47 +68,17 @@ function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-function uploadMessage(
-  conversationId: string,
-  formData: FormData,
-  onProgress: (percent: number) => void,
-): Promise<ClientMessage> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/conversations/${conversationId}/messages`);
-    xhr.responseType = "json";
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-
-    xhr.onerror = () => {
-      reject(new Error("Network error. Please check your connection and try again."));
-    };
-
-    xhr.onload = () => {
-      const response = xhr.response as
-        | { ok?: boolean; data?: { message?: ClientMessage }; message?: string }
-        | null;
-      if (xhr.status >= 200 && xhr.status < 300 && response?.ok && response.data?.message) {
-        resolve(response.data.message);
-      } else {
-        reject(new Error(response?.message || "Your message could not be sent. Please try again."));
-      }
-    };
-
-    xhr.send(formData);
-  });
-}
-
 export function Composer({
-  conversationId,
-  onSent,
+  onSend,
+  onTypingActivity,
+  onTypingStop,
 }: {
-  conversationId: string;
-  onSent: (message: ClientMessage) => void;
+  onSend: (
+    input: ComposerSendInput,
+    handlers: { onProgress: (percent: number) => void },
+  ) => Promise<ComposerSendResult>;
+  onTypingActivity?: () => void;
+  onTypingStop?: () => void;
 }) {
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
@@ -349,18 +327,23 @@ export function Composer({
     setSending(true);
     setError(null);
     setProgress(0);
+    onTypingStop?.();
 
-    const formData = new FormData();
-    if (body) formData.append("body", body);
-    files.forEach((file) => formData.append("attachments", file, file.name));
-
-    try {
-      const message = await uploadMessage(conversationId, formData, setProgress);
-      onSent(message);
+    const clearComposer = () => {
       setText("");
       clearAttachments();
       if (voice) clearVoice();
       if (textareaRef.current) textareaRef.current.style.height = "auto";
+    };
+
+    try {
+      const result = await onSend({ body, files }, { onProgress: setProgress });
+      if (result.ok) {
+        clearComposer();
+      } else {
+        setError(result.error);
+        if (result.clearInput) clearComposer();
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Your message could not be sent.");
     } finally {
@@ -563,10 +546,16 @@ export function Composer({
           }
           onChange={(event) => {
             setText(event.target.value);
+            if (event.target.value.trim().length > 0) {
+              onTypingActivity?.();
+            } else {
+              onTypingStop?.();
+            }
             const element = event.target;
             element.style.height = "auto";
             element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
           }}
+          onBlur={() => onTypingStop?.()}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();

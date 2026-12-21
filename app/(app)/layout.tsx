@@ -1,5 +1,9 @@
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
+import {
+  AppLayoutContent,
+  ChatAwareFooter,
+} from "@/components/layout/chat-aware-layout";
 
 export default function AppLayout({
   children,
@@ -10,9 +14,11 @@ export default function AppLayout({
     <div className="flex min-h-screen flex-col">
       <PublicHeader />
       <main id="main-content" className="flex-1">
-        <div className="container-page py-8 sm:py-12">{children}</div>
+        <AppLayoutContent>{children}</AppLayoutContent>
       </main>
-      <PublicFooter />
+      <ChatAwareFooter>
+        <PublicFooter />
+      </ChatAwareFooter>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { ProfileForm } from "@/components/account/profile-form";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
+import { ChatEffectsSetting } from "@/components/messaging/chat-effects-setting";
 
 export const metadata: Metadata = {
   title: "My account",
@@ -94,6 +95,16 @@ export default async function AccountPage() {
             />
             <div className="mt-5">
               <ChangePasswordForm />
+            </div>
+          </Card>
+
+          <Card className="p-6 sm:p-7">
+            <CardHeader
+              title="Chat preferences"
+              description="Control how messages and typing look for you."
+            />
+            <div className="mt-5">
+              <ChatEffectsSetting />
             </div>
           </Card>
         </div>

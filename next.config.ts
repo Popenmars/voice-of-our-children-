@@ -1,6 +1,31 @@
+import os from "node:os";
 import type { NextConfig } from "next";
 
+const hostname = os.hostname().toLowerCase();
+
+const localAddresses = Object.values(os.networkInterfaces())
+  .flatMap((addresses) => addresses ?? [])
+  .filter((address) => address && !address.internal)
+  .flatMap((address) => {
+    const isIpv6 = address.family === "IPv6";
+    return [address.address, ...(isIpv6 ? [`[${address.address}]`] : [])];
+  });
+
+const allowedDevOrigins = Array.from(
+  new Set([
+    "192.168.*.*",
+    "10.*.*.*",
+    "172.*.*.*",
+    "169.254.*.*",
+    "*.local",
+    hostname,
+    `${hostname}.local`,
+    ...localAddresses,
+  ]),
+);
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins,
   experimental: {
     serverActions: {
       bodySizeLimit: "40mb",

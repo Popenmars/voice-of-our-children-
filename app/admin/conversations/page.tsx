@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle, Search, ShieldAlert } from "lucide-react";
+import { MessageCircle, Search, ShieldAlert, Trash2 } from "lucide-react";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
@@ -24,6 +24,7 @@ type Props = {
     status?: string;
     type?: string;
     flagged?: string;
+    deleted?: string;
     q?: string;
     page?: string;
   }>;
@@ -40,6 +41,7 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
   const type =
     params.type === "ANONYMOUS" || params.type === "REGISTERED" ? params.type : undefined;
   const flagged = params.flagged === "1";
+  const deleted = params.deleted === "1";
   const query = (params.q ?? "").trim();
   const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
@@ -47,6 +49,7 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
     ...(status ? { status } : {}),
     ...(type ? { type } : {}),
     ...(flagged ? { safeguardingFlag: true } : {}),
+    ...(deleted ? { userDeletedAt: { not: null } } : {}),
     ...(query
       ? {
           OR: [
@@ -60,7 +63,12 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
       : {}),
   };
 
-  const total = await prisma.conversation.count({ where });
+  const [total, pendingDeletionNotices] = await Promise.all([
+    prisma.conversation.count({ where }),
+    prisma.conversation.count({
+      where: { userDeletedAt: { not: null }, adminDeletionNoticeReadAt: null },
+    }),
+  ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
 
@@ -79,6 +87,7 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
       status,
       type,
       flagged: flagged ? "1" : undefined,
+      deleted: deleted ? "1" : undefined,
       q: query || undefined,
       page: undefined,
       ...overrides,
@@ -110,6 +119,25 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
         title="Conversations"
         description="Every private conversation with children, young people and account holders. Unread and safeguarding-flagged conversations appear first when you filter for them."
       />
+
+      {pendingDeletionNotices > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-dark">
+          <span className="inline-flex items-center gap-2">
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {pendingDeletionNotices} conversation{pendingDeletionNotices === 1 ? "" : "s"} deleted
+            by user{pendingDeletionNotices === 1 ? "" : "s"} need
+            {pendingDeletionNotices === 1 ? "s" : ""} review.
+          </span>
+          {!deleted ? (
+            <Link
+              href={buildHref({ deleted: "1", page: undefined })}
+              className="text-xs font-bold uppercase tracking-wide underline underline-offset-4"
+            >
+              Review now
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
 
       <Card className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -155,6 +183,18 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             Safeguarding only
           </Link>
+          <Link
+            href={buildHref({ deleted: deleted ? undefined : "1" })}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              deleted
+                ? "border-danger bg-danger text-white"
+                : "border-line bg-white text-ink hover:border-danger/50",
+            )}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Deleted by users
+          </Link>
         </div>
 
         <form
@@ -166,6 +206,7 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
           {status ? <input type="hidden" name="status" value={status} /> : null}
           {type ? <input type="hidden" name="type" value={type} /> : null}
           {flagged ? <input type="hidden" name="flagged" value="1" /> : null}
+          {deleted ? <input type="hidden" name="deleted" value="1" /> : null}
           <Input
             type="search"
             name="q"
@@ -212,6 +253,12 @@ export default async function AdminConversationsPage({ searchParams }: Props) {
                           <Badge variant="red">
                             <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                             Safeguarding
+                          </Badge>
+                        ) : null}
+                        {conversation.userDeletedAt ? (
+                          <Badge variant="red">
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Deleted by user
                           </Badge>
                         ) : null}
                         {conversation.adminUnreadCount > 0 ? (

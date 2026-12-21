@@ -132,7 +132,8 @@ export async function PublicFooter() {
               Terms of Service
             </Link>
             <span className="text-white/40">
-              Quick Exit leaves this site immediately but does not clear your browser history.
+              Quick Exit closes this tab where your browser allows it and does not clear your
+              browser history.
             </span>
           </div>
         </div>

@@ -1,7 +1,10 @@
+import net from "node:net";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/lib/generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+net.setDefaultAutoSelectFamilyAttemptTimeout(1500);
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;

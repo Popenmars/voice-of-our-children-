@@ -36,8 +36,8 @@ export function NavLinks({
             aria-current={active ? "page" : undefined}
             className={cn(
               variant === "desktop"
-                ? "rounded-full px-4 py-2 text-sm font-semibold transition-colors"
-                : "flex items-center rounded-xl px-4 py-3 text-base font-semibold transition-colors",
+                ? "whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-semibold transition-colors lg:px-4 lg:text-sm"
+                : "flex items-center whitespace-nowrap rounded-xl px-4 py-3 text-base font-semibold transition-colors",
               active
                 ? variant === "desktop"
                   ? "bg-primary-soft text-primary-deep"

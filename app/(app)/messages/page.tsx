@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/utils";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/feedback";
 import { StartConversationButton } from "@/components/messaging/start-conversation-button";
+import { DeleteConversationButton } from "@/components/messaging/delete-conversation-button";
 
 export const metadata: Metadata = {
   title: "My messages",
@@ -17,7 +18,7 @@ export default async function MessagesPage() {
   const user = await requireUser("/messages");
 
   const conversations = await prisma.conversation.findMany({
-    where: { userId: user.id, type: "REGISTERED" },
+    where: { userId: user.id, type: "REGISTERED", userDeletedAt: null },
     orderBy: { lastMessageAt: "desc" },
     take: 50,
     select: {
@@ -63,10 +64,13 @@ export default async function MessagesPage() {
         ) : (
           <ul className="space-y-3">
             {conversations.map((conversation) => (
-              <li key={conversation.id}>
+              <li
+                key={conversation.id}
+                className="flex items-center gap-2 rounded-2xl border border-line bg-white p-3 pr-4 shadow-card transition-colors hover:border-primary/30 sm:p-4 sm:pr-5"
+              >
                 <Link
                   href={`/messages/${conversation.id}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5 shadow-card transition-colors hover:border-primary/30"
+                  className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -95,6 +99,7 @@ export default async function MessagesPage() {
                   </div>
                   <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 </Link>
+                <DeleteConversationButton conversationId={conversation.id} />
               </li>
             ))}
           </ul>

@@ -8,7 +8,8 @@ import { KeyRound } from "lucide-react";
 import { resetPasswordAction } from "@/actions/auth";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/validation/auth";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Input, Label, FieldError, FieldHint } from "@/components/ui/form";
+import { Label, FieldError, FieldHint } from "@/components/ui/form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, Spinner } from "@/components/ui/feedback";
 
 export function ResetPasswordForm({ token }: { token: string }) {
@@ -71,9 +72,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       <div>
         <Label htmlFor="reset-password">New password</Label>
-        <Input
+        <PasswordInput
           id="reset-password"
-          type="password"
           autoComplete="new-password"
           placeholder="At least 8 characters"
           aria-invalid={errors.password ? "true" : "false"}
@@ -85,9 +85,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       <div>
         <Label htmlFor="reset-confirm">Confirm new password</Label>
-        <Input
+        <PasswordInput
           id="reset-confirm"
-          type="password"
           autoComplete="new-password"
           placeholder="Repeat your new password"
           aria-invalid={errors.confirmPassword ? "true" : "false"}

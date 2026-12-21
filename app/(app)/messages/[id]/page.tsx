@@ -29,8 +29,8 @@ export default async function RegisteredConversationPage({
   const isAdmin = viewer.kind === "admin";
 
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <Link
             href={isAdmin ? `/admin/conversations/${conversation.id}` : "/messages"}
@@ -39,14 +39,14 @@ export default async function RegisteredConversationPage({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {isAdmin ? "Back to admin conversation" : "Back to my messages"}
           </Link>
-          <h1 className="mt-3 font-display text-3xl font-semibold text-primary-deep sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-2xl font-semibold text-primary-deep sm:text-3xl">
             Your conversation
           </h1>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0">
+      <div className="mt-4 grid min-h-0 flex-1 gap-4 md:mt-3 md:grid-cols-[minmax(0,1fr)_240px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
+        <div className="min-h-0 min-w-0">
           <ChatView
             viewer={isAdmin ? "admin" : "user"}
             conversation={{
@@ -61,7 +61,7 @@ export default async function RegisteredConversationPage({
           />
         </div>
 
-        <aside className="space-y-5">
+        <aside className="min-h-0 space-y-4 overflow-y-auto pr-0.5">
           <div className="rounded-2xl border border-danger/20 bg-danger-soft/60 p-5 text-sm leading-relaxed">
             <p className="flex items-center gap-2 font-semibold text-danger-dark">
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
@@ -93,6 +93,6 @@ export default async function RegisteredConversationPage({
           ) : null}
         </aside>
       </div>
-    </>
+    </div>
   );
 }

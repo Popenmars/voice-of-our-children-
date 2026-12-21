@@ -2,10 +2,17 @@ import "server-only";
 import { EventEmitter } from "node:events";
 
 export type RealtimeEvent = {
-  type: "message:new" | "conversation:update" | "enquiry:new";
+  type:
+    | "message:new"
+    | "conversation:update"
+    | "conversation:deleted"
+    | "enquiry:new"
+    | "typing";
   conversationId?: string;
   userId?: string | null;
   anonHash?: string | null;
+  actor?: "admin" | "user";
+  typing?: boolean;
   at: number;
 };
 

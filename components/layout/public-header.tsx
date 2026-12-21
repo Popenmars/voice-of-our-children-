@@ -15,14 +15,15 @@ export async function PublicHeader() {
       <div className="container-page flex h-16 items-center justify-between gap-3 sm:h-18">
         <Logo />
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+        <nav
+          aria-label="Main navigation"
+          className="hidden min-w-0 items-center gap-0.5 md:flex lg:gap-1"
+        >
           <NavLinks />
         </nav>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:block">
-            <QuickExit />
-          </div>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <QuickExit compact />
 
           {session ? (
             <div className="hidden items-center gap-2 md:flex">

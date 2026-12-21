@@ -1,4 +1,5 @@
 import "dotenv/config";
+import net from "node:net";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -11,6 +12,7 @@ const DATABASE_URL = process.env.DATABASE_URL ?? "";
 if (!AUTH_SECRET) throw new Error("AUTH_SECRET is required to sign test sessions.");
 if (!DATABASE_URL) throw new Error("DATABASE_URL is required.");
 
+net.setDefaultAutoSelectFamilyAttemptTimeout(1500);
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL }) });
 
 const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

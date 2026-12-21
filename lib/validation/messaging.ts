@@ -9,6 +9,13 @@ export const sendMessageSchema = z.object({
     .optional(),
 });
 
+export const editMessageSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .max(MAX_MESSAGE_LENGTH, `Messages must be ${MAX_MESSAGE_LENGTH} characters or fewer.`),
+});
+
 export const resumeConversationSchema = z.object({
   code: z
     .string()

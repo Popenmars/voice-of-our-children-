@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
   ExternalLink,
@@ -34,23 +34,42 @@ type NavItem = {
   icon: typeof LayoutDashboard;
   exact?: boolean;
   badge?: number;
+  dangerBadge?: number;
 };
 
 export function AdminShell({
   admin,
   unreadConversations,
+  deletedConversations,
   newEnquiries,
   children,
 }: {
   admin: AdminInfo;
   unreadConversations: number;
+  deletedConversations: number;
   newEnquiries: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
   const close = () => setOpenPath(null);
+  const isChatRoute = /^\/admin\/conversations\/[^/]+$/.test(pathname);
+
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const source = new EventSource("/api/messaging/stream");
+    source.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data) as { type?: string };
+        if (data.type === "conversation:deleted") router.refresh();
+      } catch {
+        // ignore malformed events
+      }
+    };
+    return () => source.close();
+  }, [router]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +94,7 @@ export function AdminShell({
       label: "Conversations",
       icon: MessageCircle,
       badge: unreadConversations > 0 ? unreadConversations : undefined,
+      dangerBadge: deletedConversations > 0 ? deletedConversations : undefined,
     },
     { href: "/admin/stories", label: "Wall of Stories", icon: BookOpen },
     { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
@@ -147,9 +167,23 @@ export function AdminShell({
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="flex-1">{item.label}</span>
-                {item.badge ? (
-                  <span className="rounded-full bg-gold px-2 py-0.5 text-[0.68rem] font-bold text-ink">
-                    {item.badge > 99 ? "99+" : item.badge}
+                {item.badge || item.dangerBadge ? (
+                  <span className="flex items-center gap-1">
+                    {item.dangerBadge ? (
+                      <span
+                        title={`${item.dangerBadge} conversation${
+                          item.dangerBadge === 1 ? "" : "s"
+                        } deleted by users`}
+                        className="rounded-full bg-danger px-2 py-0.5 text-[0.68rem] font-bold text-white"
+                      >
+                        {item.dangerBadge > 99 ? "99+" : item.dangerBadge}
+                      </span>
+                    ) : null}
+                    {item.badge ? (
+                      <span className="rounded-full bg-gold px-2 py-0.5 text-[0.68rem] font-bold text-ink">
+                        {item.badge > 99 ? "99+" : item.badge}
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
               </Link>
@@ -228,7 +262,13 @@ export function AdminShell({
           </div>
         </header>
 
-        <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          id="main-content"
+          className={cn(
+            "px-4 sm:px-6 lg:px-8",
+            isChatRoute ? "py-4 md:overflow-hidden" : "py-6 lg:py-8",
+          )}
+        >
           {children}
         </main>
       </div>

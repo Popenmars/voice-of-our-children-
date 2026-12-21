@@ -48,6 +48,7 @@ export async function getConversationForViewer(conversationId: string) {
     conversation.type === "REGISTERED" &&
     conversation.userId === viewer.user.id
   ) {
+    if (conversation.userDeletedAt) return null;
     return { viewer, conversation };
   }
 

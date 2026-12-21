@@ -100,24 +100,26 @@ model PasswordResetToken {
 }
 
 model Conversation {
-  id                       String             @id @default(cuid())
-  type                     ConversationType
-  status                   ConversationStatus @default(OPEN)
-  userId                   String?
-  user                     User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  anonTokenHash            String?            @unique
-  anonLabel                String?
-  subject                  String?
-  safeguardingFlag         Boolean            @default(false)
-  safeguardingNote         String?
-  safeguardingFlaggedAt    DateTime?
-  safeguardingFlaggedById  String?
-  lastMessageAt            DateTime           @default(now())
-  lastMessagePreview       String?
-  userUnreadCount          Int                @default(0)
-  adminUnreadCount         Int                @default(0)
-  createdAt                DateTime           @default(now())
-  updatedAt                DateTime           @updatedAt
+  id                        String             @id @default(cuid())
+  type                      ConversationType
+  status                    ConversationStatus @default(OPEN)
+  userId                    String?
+  user                      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  anonTokenHash             String?            @unique
+  anonLabel                 String?
+  subject                   String?
+  safeguardingFlag          Boolean            @default(false)
+  safeguardingNote          String?
+  safeguardingFlaggedAt     DateTime?
+  safeguardingFlaggedById   String?
+  lastMessageAt             DateTime           @default(now())
+  lastMessagePreview        String?
+  userUnreadCount           Int                @default(0)
+  adminUnreadCount          Int                @default(0)
+  userDeletedAt             DateTime?
+  adminDeletionNoticeReadAt DateTime?
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
 
   messages Message[]
 
@@ -125,6 +127,7 @@ model Conversation {
   @@index([userId])
   @@index([adminUnreadCount])
   @@index([lastMessageAt])
+  @@index([userDeletedAt])
 }
 
 model Message {
@@ -137,6 +140,8 @@ model Message {
   body           String?
   createdAt      DateTime          @default(now())
   readAt         DateTime?
+  editedAt       DateTime?
+  deletedAt      DateTime?
 
   attachments Attachment[]
 
@@ -144,21 +149,21 @@ model Message {
 }
 
 model Attachment {
-  id           String          @id @default(cuid())
-  storageKey   String          @unique
-  originalName String
-  mimeType     String
-  kind         AttachmentKind
-  visibility   MediaVisibility @default(PRIVATE)
-  size         Int
-  width        Int?
-  height       Int?
-  messageId    String?
-  message      Message?        @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  storyId      String?
-  story        Story?          @relation("StoryGallery", fields: [storyId], references: [id], onDelete: Cascade)
-  coverForStory Story?         @relation("StoryCover")
-  createdAt    DateTime        @default(now())
+  id            String          @id @default(cuid())
+  storageKey    String          @unique
+  originalName  String
+  mimeType      String
+  kind          AttachmentKind
+  visibility    MediaVisibility @default(PRIVATE)
+  size          Int
+  width         Int?
+  height        Int?
+  messageId     String?
+  message       Message?        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  storyId       String?
+  story         Story?          @relation("StoryGallery", fields: [storyId], references: [id], onDelete: Cascade)
+  coverForStory Story?          @relation("StoryCover")
+  createdAt     DateTime        @default(now())
 
   @@index([messageId])
   @@index([storyId])
@@ -175,23 +180,23 @@ model StoryCategory {
 }
 
 model Story {
-  id           String        @id @default(cuid())
-  title        String
-  slug         String        @unique
-  excerpt      String
-  content      String
-  status       StoryStatus   @default(DRAFT)
-  featured     Boolean       @default(false)
-  categoryId   String?
-  category     StoryCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  authorId     String
-  author       User          @relation(fields: [authorId], references: [id])
-  coverImageId String?       @unique
-  coverImage   Attachment?   @relation("StoryCover", fields: [coverImageId], references: [id], onDelete: SetNull)
-  galleryImages Attachment[] @relation("StoryGallery")
-  publishedAt  DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id            String         @id @default(cuid())
+  title         String
+  slug          String         @unique
+  excerpt       String
+  content       String
+  status        StoryStatus    @default(DRAFT)
+  featured      Boolean        @default(false)
+  categoryId    String?
+  category      StoryCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  authorId      String
+  author        User           @relation(fields: [authorId], references: [id])
+  coverImageId  String?        @unique
+  coverImage    Attachment?    @relation("StoryCover", fields: [coverImageId], references: [id], onDelete: SetNull)
+  galleryImages Attachment[]   @relation("StoryGallery")
+  publishedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([status, publishedAt])
   @@index([status, featured])
@@ -227,19 +232,19 @@ model ContactSettings {
 }
 
 model OrganisationProfile {
-  id                   String   @id @default("default")
-  organisationName     String   @default("Voice of Our Children")
-  tagline              String?
-  heroHeadline         String?
-  heroSubheadline      String?
-  aboutIntro           String   @default("")
-  mission              String   @default("")
-  vision               String   @default("")
-  objectives           String[] @default([])
-  services             Json     @default("[]")
-  safeguardingProcedure String  @default("")
-  updatedAt            DateTime @updatedAt
-  updatedById          String?
+  id                    String   @id @default("default")
+  organisationName      String   @default("Voice of Our Children")
+  tagline               String?
+  heroHeadline          String?
+  heroSubheadline       String?
+  aboutIntro            String   @default("")
+  mission               String   @default("")
+  vision                String   @default("")
+  objectives            String[] @default([])
+  services              Json     @default("[]")
+  safeguardingProcedure String   @default("")
+  updatedAt             DateTime @updatedAt
+  updatedById           String?
 }
 
 model ContactEnquiry {
