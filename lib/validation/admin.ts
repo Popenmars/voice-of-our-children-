@@ -12,7 +12,25 @@ const optionalWhatsApp = z.union([
     .trim()
     .regex(
       /^\+?[\d\s()-]{7,20}$/,
-      "Enter a valid WhatsApp number including the country code (e.g. +44 7700 900123).",
+      "Enter a valid WhatsApp number including the country code (e.g. +44 7700 900123) or a WhatsApp link (https://wa.me/...).",
+    ),
+  z
+    .string()
+    .trim()
+    .url("Enter a valid WhatsApp link (https://wa.me/...).")
+    .refine(
+      (value) => {
+        try {
+          const url = new URL(value);
+          return (
+            url.protocol === "https:" &&
+            /^(wa\.me|api\.whatsapp\.com|www\.whatsapp\.com)$/i.test(url.hostname)
+          );
+        } catch {
+          return false;
+        }
+      },
+      { message: "Enter a valid WhatsApp link (https://wa.me/...)." },
     ),
 ]);
 
@@ -22,9 +40,21 @@ const instagramUrl = z.union([
     .string()
     .trim()
     .url("Enter the full profile URL (https://...).")
-    .refine((value) => /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.]+\/?$/i.test(value), {
-      message: "Enter a valid Instagram profile URL (https://www.instagram.com/username).",
-    }),
+    .refine(
+      (value) => {
+        try {
+          const url = new URL(value);
+          return (
+            url.protocol === "https:" &&
+            /^(www\.)?instagram\.com$/i.test(url.hostname) &&
+            /^\/[A-Za-z0-9_.]+\/?$/.test(url.pathname)
+          );
+        } catch {
+          return false;
+        }
+      },
+      { message: "Enter a valid Instagram profile URL (https://www.instagram.com/username)." },
+    ),
 ]);
 
 const tiktokUrl = z.union([
@@ -33,9 +63,21 @@ const tiktokUrl = z.union([
     .string()
     .trim()
     .url("Enter the full profile URL (https://...).")
-    .refine((value) => /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9_.]+\/?$/i.test(value), {
-      message: "Enter a valid TikTok profile URL (https://www.tiktok.com/@username).",
-    }),
+    .refine(
+      (value) => {
+        try {
+          const url = new URL(value);
+          return (
+            url.protocol === "https:" &&
+            /^(www\.)?tiktok\.com$/i.test(url.hostname) &&
+            /^\/@[A-Za-z0-9_.]+\/?$/.test(url.pathname)
+          );
+        } catch {
+          return false;
+        }
+      },
+      { message: "Enter a valid TikTok profile URL (https://www.tiktok.com/@username)." },
+    ),
 ]);
 
 export const contactSettingsSchema = z.object({

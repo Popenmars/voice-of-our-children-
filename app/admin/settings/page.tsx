@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getContactEmail } from "@/lib/env";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { getOrganisationProfile } from "@/lib/settings";
+import { getContactSettings, getOrganisationProfile } from "@/lib/settings";
 import type { ContactSettingsInput, OrgProfileInput } from "@/lib/validation/admin";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { ContactSettingsForm } from "@/components/admin/contact-settings-form";
@@ -23,8 +23,8 @@ const sections = [
 export default async function AdminSettingsPage() {
   const admin = await requireAdmin();
 
-  const [contactRow, profile, admins] = await Promise.all([
-    prisma.contactSettings.findUnique({ where: { id: "default" } }),
+  const [contactSettings, profile, admins] = await Promise.all([
+    getContactSettings(),
     getOrganisationProfile(),
     prisma.user.findMany({
       where: {
@@ -47,13 +47,13 @@ export default async function AdminSettingsPage() {
   const fallbackEmail = getContactEmail();
 
   const contactDefaults: ContactSettingsInput = {
-    email: contactRow?.email ?? "",
-    phone: contactRow?.phone ?? "",
-    whatsappNumber: contactRow?.whatsappNumber ?? "",
-    whatsappMessage: contactRow?.whatsappMessage ?? "",
-    instagramUrl: contactRow?.instagramUrl ?? "",
-    tiktokUrl: contactRow?.tiktokUrl ?? "",
-    address: contactRow?.address ?? "",
+    email: contactSettings.email ?? "",
+    phone: contactSettings.phone ?? "",
+    whatsappNumber: contactSettings.whatsappNumber ?? "",
+    whatsappMessage: contactSettings.whatsappMessage ?? "",
+    instagramUrl: contactSettings.instagramUrl ?? "",
+    tiktokUrl: contactSettings.tiktokUrl ?? "",
+    address: contactSettings.address ?? "",
   };
 
   const orgDefaults: OrgProfileInput = profile;

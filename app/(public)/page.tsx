@@ -360,19 +360,22 @@ export default async function HomePage() {
 
       {/* Contact CTA */}
       <section className="container-page pb-4 pt-6">
-        <div className="overflow-hidden rounded-[2rem] bg-primary-deep text-white">
-          <div className="grid gap-10 p-7 sm:p-10 lg:grid-cols-[1fr_1fr] lg:p-12">
-            <div>
+        <div className="overflow-hidden rounded-[1.5rem] bg-primary-deep text-white sm:rounded-[2rem]">
+          <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-start lg:gap-12 lg:p-12">
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Get in touch</p>
-              <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+              <h2 className="mt-2 font-display text-2xl font-semibold leading-tight sm:text-3xl lg:text-4xl">
                 We&apos;d love to hear from you
               </h2>
-              <p className="mt-3 max-w-lg text-base leading-relaxed text-white/75">
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">
                 Have a question about our work, or want to speak with our team directly? Reach
                 out through any of the channels below or send us a message.
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/contact" className={buttonStyles("gold", "md")}>
+              <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
+                <Link
+                  href="/contact"
+                  className={buttonStyles("gold", "md", "w-full justify-center sm:w-auto")}
+                >
                   Send a message
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -381,20 +384,20 @@ export default async function HomePage() {
                   className={buttonStyles(
                     "ghost",
                     "md",
-                    "border border-white/25 text-white hover:bg-white/10",
+                    "w-full justify-center border border-white/25 text-white hover:bg-white/10 sm:w-auto",
                   )}
                 >
                   Talk to us anonymously
                 </Link>
               </div>
-              <p className="mt-6 text-xs leading-relaxed text-white/55">
+              <p className="mt-5 text-xs leading-relaxed text-white/55 sm:mt-6">
                 This platform is not an emergency service. If you or someone else is in immediate
                 danger, contact your local emergency services right away.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10 sm:p-6 [&_a]:text-white [&_span]:text-white/60">
-              <ContactChannels compact />
+            <div className="min-w-0 rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10 sm:p-5 lg:p-6">
+              <ContactChannels compact tone="dark" />
             </div>
           </div>
         </div>

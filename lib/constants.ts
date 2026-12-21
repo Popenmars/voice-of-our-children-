@@ -11,6 +11,12 @@ export const BRAND = {
   white: "#FFFFFF",
 } as const;
 
+export const DEFAULT_CONTACT_EMAIL = "voiceofourchildren6@gmail.com";
+export const DEFAULT_WHATSAPP_URL = "https://wa.me/message/3VSXIQ4NQO5WK1";
+export const DEFAULT_INSTAGRAM_URL =
+  "https://www.instagram.com/theirvoices0?hvrq=d2NiZ3V2cGk5N3k3";
+export const DEFAULT_TIKTOK_URL = "https://www.tiktok.com/@theirvoices0?_r=1&_t=ZS-9CG1gCMENUa";
+
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MESSAGE_EDIT_WINDOW_MS = 5 * 60 * 1000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 3;

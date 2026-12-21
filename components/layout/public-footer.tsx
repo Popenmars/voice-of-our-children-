@@ -35,11 +35,6 @@ export async function PublicFooter() {
             {profile.tagline}. A welcoming place where children and young people can share
             what is on their mind and be heard.
           </p>
-          <SocialIconLinks
-            targets={targets}
-            size="sm"
-            className="mt-5 [&_a]:border-white/15 [&_a]:bg-white/10 [&_a]:text-white [&_a:hover]:bg-white/20"
-          />
         </div>
 
         <div>
@@ -110,6 +105,11 @@ export async function PublicFooter() {
               </li>
             ) : null}
           </ul>
+          <SocialIconLinks
+            targets={targets}
+            size="sm"
+            className="mt-5 [&_a]:border-white/20 [&_a]:bg-transparent [&_a]:text-white [&_a:hover]:border-gold [&_a:hover]:bg-gold [&_a:hover]:text-primary-deep"
+          />
           <Link
             href="/contact"
             className="mt-4 inline-block text-sm font-semibold text-gold underline-offset-4 hover:underline"

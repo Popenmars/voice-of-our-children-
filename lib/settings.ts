@@ -1,7 +1,12 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
-import { getContactEmail } from "@/lib/env";
-import { APP_NAME } from "@/lib/constants";
+import {
+  APP_NAME,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_INSTAGRAM_URL,
+  DEFAULT_TIKTOK_URL,
+  DEFAULT_WHATSAPP_URL,
+} from "@/lib/constants";
 
 export type ServiceItem = { title: string; description: string };
 
@@ -88,18 +93,20 @@ export const getOrganisationProfile = cache(async (): Promise<PublicOrgProfile> 
 export const getContactSettings = cache(async (): Promise<PublicContactSettings> => {
   const row = await prisma.contactSettings.findUnique({ where: { id: "default" } });
   return {
-    email: row?.email?.trim() || getContactEmail(),
+    email: row?.email?.trim() || DEFAULT_CONTACT_EMAIL,
     phone: row?.phone?.trim() || null,
-    whatsappNumber: row?.whatsappNumber?.trim() || null,
+    whatsappNumber: row?.whatsappNumber?.trim() || DEFAULT_WHATSAPP_URL,
     whatsappMessage: row?.whatsappMessage?.trim() || null,
-    instagramUrl: row?.instagramUrl?.trim() || null,
-    tiktokUrl: row?.tiktokUrl?.trim() || null,
+    instagramUrl: row?.instagramUrl?.trim() || DEFAULT_INSTAGRAM_URL,
+    tiktokUrl: row?.tiktokUrl?.trim() || DEFAULT_TIKTOK_URL,
     address: row?.address?.trim() || null,
   };
 });
 
 export function buildWhatsAppUrl(number: string, message?: string | null): string {
-  const digits = number.replace(/[^\d]/g, "");
+  const trimmed = number.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const digits = trimmed.replace(/[^\d]/g, "");
   const base = `https://wa.me/${digits}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }

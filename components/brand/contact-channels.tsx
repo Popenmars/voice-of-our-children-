@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { getContactSettings, getPublicContactTargets } from "@/lib/settings";
 import {
   InstagramIcon,
@@ -47,7 +48,7 @@ export function SocialIconLinks({
           rel="noopener noreferrer"
           aria-label={label}
           title={label}
-          className={`inline-flex ${dimensions} items-center justify-center rounded-full border border-line bg-white text-primary shadow-sm transition-colors hover:border-primary/40 hover:bg-primary-soft`}
+          className={`inline-flex ${dimensions} items-center justify-center rounded-full border border-line bg-transparent text-primary shadow-sm transition-colors hover:border-gold hover:bg-gold hover:text-primary-deep`}
         >
           <Icon className={iconDimensions} />
         </a>
@@ -56,7 +57,13 @@ export function SocialIconLinks({
   );
 }
 
-export async function ContactChannels({ compact = false }: { compact?: boolean }) {
+export async function ContactChannels({
+  compact = false,
+  tone = "light",
+}: {
+  compact?: boolean;
+  tone?: "light" | "dark";
+}) {
   const settings = await getContactSettings();
   const targets = getPublicContactTargets(settings);
 
@@ -136,45 +143,85 @@ export async function ContactChannels({ compact = false }: { compact?: boolean }
   }
 
   if (compact) {
+    const iconClasses =
+      tone === "dark"
+        ? "border-white/20 bg-transparent text-white group-hover:border-gold group-hover:bg-gold group-hover:text-primary-deep"
+        : "border-line bg-transparent text-primary group-hover:border-gold group-hover:bg-gold group-hover:text-primary-deep";
+    const labelClasses = tone === "dark" ? "text-white/60" : "text-muted";
+    const valueClasses =
+      tone === "dark"
+        ? "text-white group-hover:text-gold"
+        : "text-ink group-hover:text-primary";
+
     return (
-      <ul className="space-y-3">
-        {channels.map(({ key, label, value, href, Icon, external }) => (
-          <li key={key} className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-wide text-muted">
-                {label}
+      <ul className="space-y-2.5">
+        {channels.map(({ key, label, value, href, Icon, external }) => {
+          const content = (
+            <>
+              <span
+                className={cn(
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                  iconClasses,
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
+              <span className="min-w-0 flex-1">
+                <span
+                  className={cn(
+                    "block text-[0.68rem] font-semibold uppercase tracking-wide",
+                    labelClasses,
+                  )}
+                >
+                  {label}
+                </span>
+                <span
+                  className={cn(
+                    "block break-words text-sm font-medium transition-colors duration-200",
+                    valueClasses,
+                  )}
+                >
+                  {value}
+                </span>
+              </span>
+            </>
+          );
+
+          return (
+            <li key={key}>
               {href ? (
                 <a
                   href={href}
                   {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="break-words text-sm font-medium text-ink hover:text-primary"
+                  className={cn(
+                    "group flex items-start gap-3 rounded-xl py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2",
+                    tone === "dark"
+                      ? "focus-visible:ring-gold/60"
+                      : "focus-visible:ring-primary/40",
+                  )}
                 >
-                  {value}
+                  {content}
                 </a>
               ) : (
-                <span className="break-words text-sm font-medium text-ink">{value}</span>
+                <div className="group flex items-start gap-3 py-0.5">{content}</div>
               )}
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     );
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2">
       {channels.map(({ key, label, value, href, Icon, external }) => {
         const inner = (
           <>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-transparent text-primary transition-colors duration-200 group-hover:border-gold group-hover:bg-gold group-hover:text-primary-deep sm:h-11 sm:w-11">
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-wide text-muted">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.68rem] font-semibold uppercase tracking-wide text-muted">
                 {label}
               </span>
               <span className="mt-0.5 block break-words text-sm font-semibold text-ink">
@@ -189,14 +236,14 @@ export async function ContactChannels({ compact = false }: { compact?: boolean }
             key={key}
             href={href}
             {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            className="group flex items-start gap-3.5 rounded-2xl border border-line bg-white p-4 shadow-card transition-colors hover:border-primary/30"
+            className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-md sm:gap-3.5 sm:p-4"
           >
             {inner}
           </a>
         ) : (
           <div
             key={key}
-            className="flex items-start gap-3.5 rounded-2xl border border-line bg-white p-4 shadow-card"
+            className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-card sm:gap-3.5 sm:p-4"
           >
             {inner}
           </div>

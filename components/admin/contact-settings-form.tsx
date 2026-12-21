@@ -105,16 +105,19 @@ export function ContactSettingsForm({
             <FieldError message={errors.phone?.message} />
           </div>
           <div>
-            <Label htmlFor="contact-whatsapp">WhatsApp number</Label>
+            <Label htmlFor="contact-whatsapp">WhatsApp number or link</Label>
             <Input
               id="contact-whatsapp"
-              type="tel"
-              placeholder="+44 7700 900123"
+              type="text"
+              placeholder="https://wa.me/..."
               aria-invalid={Boolean(errors.whatsappNumber)}
               {...register("whatsappNumber")}
             />
             <FieldError message={errors.whatsappNumber?.message} />
-            <FieldHint>Include the country code. Leave blank to hide WhatsApp links.</FieldHint>
+            <FieldHint>
+              Enter a number with country code or a full WhatsApp link. Leave blank to hide
+              WhatsApp links.
+            </FieldHint>
           </div>
           <div>
             <Label htmlFor="contact-whatsapp-message">Default WhatsApp message</Label>
@@ -125,7 +128,9 @@ export function ContactSettingsForm({
               {...register("whatsappMessage")}
             />
             <FieldError message={errors.whatsappMessage?.message} />
-            <FieldHint>Pre-filled in the chat when someone taps a WhatsApp link.</FieldHint>
+            <FieldHint>
+              Pre-filled in the chat when someone taps a WhatsApp number link.
+            </FieldHint>
           </div>
           <div>
             <Label htmlFor="contact-instagram">Instagram profile URL</Label>

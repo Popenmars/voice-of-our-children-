@@ -3,6 +3,12 @@ import net from "node:net";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
+import {
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_INSTAGRAM_URL,
+  DEFAULT_TIKTOK_URL,
+  DEFAULT_WHATSAPP_URL,
+} from "../lib/constants";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -113,10 +119,10 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      email: process.env.CONTACT_EMAIL?.trim() || null,
-      whatsappNumber: null,
-      instagramUrl: null,
-      tiktokUrl: null,
+      email: process.env.CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL,
+      whatsappNumber: DEFAULT_WHATSAPP_URL,
+      instagramUrl: DEFAULT_INSTAGRAM_URL,
+      tiktokUrl: DEFAULT_TIKTOK_URL,
     },
   });
 
