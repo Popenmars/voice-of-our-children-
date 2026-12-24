@@ -48,7 +48,7 @@ export async function GET(request: Request, context: RouteContext) {
   return NextResponse.json({
     ok: true,
     data: {
-      messages: serializeMessages(messages),
+      messages: serializeMessages(messages, access.viewer.kind),
       conversation: {
         status: access.conversation.status,
         safeguardingFlag: access.conversation.safeguardingFlag,
@@ -196,7 +196,7 @@ export async function POST(request: Request, context: RouteContext) {
       anonHash: conversation.anonTokenHash,
     });
 
-    const serialized = serializeMessages([created as MessageRecord]);
+    const serialized = serializeMessages([created as MessageRecord], access.viewer.kind);
     return NextResponse.json({ ok: true, data: { message: serialized[0] } });
   } catch (error) {
     console.error("[messaging] Failed to send message:", (error as Error).message);

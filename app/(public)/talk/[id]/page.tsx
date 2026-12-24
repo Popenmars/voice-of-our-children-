@@ -63,7 +63,7 @@ export default async function AnonymousConversationPage({
               userName: conversation.user?.name ?? null,
               userEmail: conversation.user?.email ?? null,
             }}
-            initialMessages={serializeMessages(messages)}
+            initialMessages={serializeMessages(messages, viewer.kind)}
           />
         </div>
 

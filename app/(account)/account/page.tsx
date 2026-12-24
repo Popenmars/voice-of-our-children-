@@ -10,6 +10,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { ProfileForm } from "@/components/account/profile-form";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { ChatEffectsSetting } from "@/components/messaging/chat-effects-setting";
+import { LogoutButton } from "@/components/layout/logout-button";
 
 export const metadata: Metadata = {
   title: "My account",
@@ -73,6 +74,7 @@ export default async function AccountPage() {
               Admin dashboard
             </Link>
           ) : null}
+          <LogoutButton variant="secondary" size="md" />
         </div>
       </div>
 

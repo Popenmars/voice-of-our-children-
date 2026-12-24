@@ -131,17 +131,19 @@ model Conversation {
 }
 
 model Message {
-  id             String            @id @default(cuid())
-  conversationId String
-  conversation   Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  senderType     MessageSenderType
-  senderUserId   String?
-  senderUser     User?             @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
-  body           String?
-  createdAt      DateTime          @default(now())
-  readAt         DateTime?
-  editedAt       DateTime?
-  deletedAt      DateTime?
+  id                String            @id @default(cuid())
+  conversationId    String
+  conversation      Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderType        MessageSenderType
+  senderUserId      String?
+  senderUser        User?             @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+  body              String?
+  createdAt         DateTime          @default(now())
+  readAt            DateTime?
+  editedAt          DateTime?
+  deletedAt         DateTime?
+  supersededAt      DateTime?
+  editedVersionOfId String?
 
   attachments Attachment[]
 

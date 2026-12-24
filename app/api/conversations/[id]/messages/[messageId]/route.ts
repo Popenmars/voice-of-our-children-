@@ -3,7 +3,6 @@ import { prisma } from "@/lib/db";
 import { getClientIp } from "@/lib/ip";
 import { rateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { hasValidOrigin } from "@/lib/security";
-import { deleteUpload } from "@/lib/storage";
 import { publishRealtime } from "@/lib/realtime";
 import { MESSAGE_EDIT_WINDOW_MS } from "@/lib/constants";
 import {
@@ -119,7 +118,12 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (body === previousBody) {
     return NextResponse.json({
       ok: true,
-      data: { message: serializeMessages([message])[0] },
+      data: {
+        message: serializeMessages([message], access.viewer.kind)[0],
+        original: null,
+        replacedMessageId: message.id,
+        unchanged: true,
+      },
     });
   }
 
@@ -133,17 +137,39 @@ export async function PATCH(request: Request, context: RouteContext) {
   const hasOtherAttachments = message.attachments.some(
     (attachment) => attachment.kind !== "AUDIO",
   );
+  const now = new Date();
+  const correctedCreatedAt = new Date(message.createdAt.getTime() + 1);
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const saved = await tx.message.update({
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.message.update({
       where: { id: message.id },
-      data: { body: body || null, editedAt: new Date() },
-      include: { attachments: true },
+      data: { editedAt: now, supersededAt: now },
     });
+
+    const revision = await tx.message.create({
+      data: {
+        conversationId: id,
+        senderType: message.senderType,
+        senderUserId: message.senderUserId,
+        body: body || null,
+        createdAt: correctedCreatedAt,
+        editedAt: now,
+        editedVersionOfId: message.id,
+      },
+    });
+
+    if (message.attachments.length > 0) {
+      await tx.attachment.updateMany({
+        where: { messageId: message.id },
+        data: { messageId: revision.id },
+      });
+    }
+
     if (latest?.id === message.id) {
       await tx.conversation.update({
         where: { id },
         data: {
+          lastMessageAt: correctedCreatedAt,
           lastMessagePreview: buildMessagePreview(
             body || null,
             hasAudio,
@@ -152,7 +178,19 @@ export async function PATCH(request: Request, context: RouteContext) {
         },
       });
     }
-    return saved;
+
+    const [original, savedRevision] = await Promise.all([
+      tx.message.findUniqueOrThrow({
+        where: { id: message.id },
+        include: { attachments: true },
+      }),
+      tx.message.findUniqueOrThrow({
+        where: { id: revision.id },
+        include: { attachments: true },
+      }),
+    ]);
+
+    return { original, revision: savedRevision };
   });
 
   publishRealtime({
@@ -164,7 +202,15 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   return NextResponse.json({
     ok: true,
-    data: { message: serializeMessages([updated])[0] },
+    data: {
+      message: serializeMessages([result.revision], access.viewer.kind)[0],
+      original:
+        access.viewer.kind === "admin"
+          ? serializeMessages([result.original], "admin")[0]
+          : null,
+      replacedMessageId: message.id,
+      unchanged: false,
+    },
   });
 }
 
@@ -212,13 +258,11 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   const { conversation } = access;
-  const storageKeys = message.attachments.map((attachment) => attachment.storageKey);
 
   const result = await prisma.$transaction(async (tx) => {
-    await tx.attachment.deleteMany({ where: { messageId: message.id } });
     const updated = await tx.message.update({
       where: { id: message.id },
-      data: { body: null, deletedAt: new Date(), editedAt: null },
+      data: { deletedAt: new Date() },
       include: { attachments: true },
     });
     const notice = await tx.message.create({
@@ -239,8 +283,6 @@ export async function DELETE(request: Request, context: RouteContext) {
     return { updated, notice };
   });
 
-  await Promise.all(storageKeys.map((key) => deleteUpload(key)));
-
   publishRealtime({
     type: "message:new",
     conversationId: id,
@@ -251,8 +293,8 @@ export async function DELETE(request: Request, context: RouteContext) {
   return NextResponse.json({
     ok: true,
     data: {
-      message: serializeMessages([result.updated])[0],
-      notice: serializeMessages([result.notice])[0],
+      message: serializeMessages([result.updated], access.viewer.kind)[0],
+      notice: serializeMessages([result.notice], access.viewer.kind)[0],
     },
   });
 }

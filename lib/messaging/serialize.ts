@@ -20,6 +20,8 @@ export type ClientMessage = {
   readAt: string | null;
   editedAt: string | null;
   deletedAt: string | null;
+  supersededAt: string | null;
+  editedVersionOfId: string | null;
   deliveryStatus?: ClientDeliveryStatus;
   attachments: ClientAttachment[];
 };
@@ -41,12 +43,25 @@ export type MessageRecord = {
   readAt: Date | null;
   editedAt: Date | null;
   deletedAt: Date | null;
+  supersededAt: Date | null;
+  editedVersionOfId: string | null;
   attachments: AttachmentRecord[];
 };
 
-export function serializeMessages(messages: MessageRecord[]): ClientMessage[] {
-  return messages.map((message) => {
+export type MessageViewer = "admin" | "user" | "anonymous";
+
+export function serializeMessages(
+  messages: MessageRecord[],
+  viewer: MessageViewer,
+): ClientMessage[] {
+  const isAdmin = viewer === "admin";
+  const visibleMessages = isAdmin
+    ? messages
+    : messages.filter((message) => message.supersededAt === null);
+
+  return visibleMessages.map((message) => {
     const deleted = message.deletedAt !== null;
+    const hideContent = deleted && !isAdmin;
     return {
       id: message.id,
       from:
@@ -55,12 +70,14 @@ export function serializeMessages(messages: MessageRecord[]): ClientMessage[] {
           : message.senderType === "USER"
             ? "user"
             : "system",
-      body: deleted ? null : message.body,
+      body: hideContent ? null : message.body,
       createdAt: message.createdAt.toISOString(),
       readAt: message.readAt ? message.readAt.toISOString() : null,
-      editedAt: message.editedAt && !deleted ? message.editedAt.toISOString() : null,
+      editedAt: message.editedAt && !hideContent ? message.editedAt.toISOString() : null,
       deletedAt: message.deletedAt ? message.deletedAt.toISOString() : null,
-      attachments: deleted
+      supersededAt: message.supersededAt ? message.supersededAt.toISOString() : null,
+      editedVersionOfId: message.editedVersionOfId,
+      attachments: hideContent
         ? []
         : message.attachments.map((attachment) => ({
             id: attachment.id,

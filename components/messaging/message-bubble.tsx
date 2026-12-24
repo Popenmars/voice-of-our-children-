@@ -101,6 +101,7 @@ export function MessageBubble({
   canManage = false,
   onEditMessage,
   onDeleteMessage,
+  isAdminViewer = false,
 }: {
   message: ClientMessage;
   own: boolean;
@@ -110,6 +111,7 @@ export function MessageBubble({
   canManage?: boolean;
   onEditMessage?: (messageId: string, body: string) => Promise<MessageActionResult>;
   onDeleteMessage?: (messageId: string) => Promise<MessageActionResult>;
+  isAdminViewer?: boolean;
 }) {
   const [mode, setMode] = useState<"idle" | "editing" | "confirmDelete">("idle");
   const [draft, setDraft] = useState(message.body ?? "");
@@ -134,6 +136,12 @@ export function MessageBubble({
   }
 
   const deleted = Boolean(message.deletedAt);
+  const hideDeletedContent = deleted && !isAdminViewer;
+  const showDeletedContent = deleted && isAdminViewer;
+  const isOriginalVersion = Boolean(message.supersededAt);
+  const isCorrection = Boolean(message.editedVersionOfId);
+  const useOwnStyles = own && !(isAdminViewer && (showDeletedContent || isCorrection));
+  const showVersionLabel = isAdminViewer && (isOriginalVersion || isCorrection);
 
   const startEditing = () => {
     setDraft(message.body ?? "");
@@ -196,13 +204,15 @@ export function MessageBubble({
       <div
         className={cn(
           "max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm sm:max-w-[78%]",
-          own
+          useOwnStyles
             ? "rounded-br-md bg-primary text-white"
             : "rounded-bl-md border border-line bg-white text-ink",
-          deleted && (own ? "bg-primary/60" : "bg-cream/70"),
+          deleted && (useOwnStyles ? "bg-primary/60" : "bg-cream/70"),
+          showDeletedContent && "border-danger/30 bg-danger-soft/80 text-ink",
+          isAdminViewer && isCorrection && !deleted && "border-gold/50 bg-gold-soft text-ink",
         )}
       >
-        {deleted ? (
+        {hideDeletedContent ? (
           <>
             <p className={cn("italic", own ? "text-white/80" : "text-muted")}>
               This message was deleted
@@ -234,7 +244,11 @@ export function MessageBubble({
             {message.attachments.length > 0 ? (
               <div className="mt-2 flex flex-col items-start gap-2">
                 {message.attachments.map((attachment) => (
-                  <AttachmentView key={attachment.id} attachment={attachment} own={own} />
+                  <AttachmentView
+                    key={attachment.id}
+                    attachment={attachment}
+                    own={useOwnStyles}
+                  />
                 ))}
               </div>
             ) : null}
@@ -268,7 +282,24 @@ export function MessageBubble({
           </div>
         ) : (
           <>
-            {message.body ? (
+            {showDeletedContent || showVersionLabel ? (
+              <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                {showDeletedContent ? (
+                  <span className="rounded-full bg-danger px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-white">
+                    Deleted
+                  </span>
+                ) : null}
+                {showVersionLabel ? (
+                  <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink">
+                    {isOriginalVersion ? "Edited · original" : "Corrected version"}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {showDeletedContent && !message.body && message.attachments.length === 0 ? (
+              <p className="italic text-muted">This message was deleted</p>
+            ) : message.body ? (
               <p className="whitespace-pre-wrap break-words">{message.body}</p>
             ) : null}
 
@@ -280,7 +311,11 @@ export function MessageBubble({
                 )}
               >
                 {message.attachments.map((attachment) => (
-                  <AttachmentView key={attachment.id} attachment={attachment} own={own} />
+                  <AttachmentView
+                    key={attachment.id}
+                    attachment={attachment}
+                    own={useOwnStyles}
+                  />
                 ))}
               </div>
             ) : null}
@@ -288,12 +323,12 @@ export function MessageBubble({
             <div
               className={cn(
                 "mt-1.5 flex items-center justify-end gap-2 text-[0.68rem]",
-                own ? "text-white/70" : "text-muted",
+                useOwnStyles ? "text-white/70" : "text-muted",
               )}
             >
-              {message.editedAt ? (
+              {message.editedAt && !showVersionLabel ? (
                 <span
-                  className={cn("font-medium", own ? "text-white/75" : "text-muted")}
+                  className={cn("font-medium", useOwnStyles ? "text-white/75" : "text-muted")}
                   data-testid="message-edited"
                 >
                   Edited
@@ -302,7 +337,7 @@ export function MessageBubble({
               <time dateTime={message.createdAt} suppressHydrationWarning>
                 {formatClock(message.createdAt)}
               </time>
-              {own ? (
+              {useOwnStyles ? (
                 effectsEnabled ? (
                   message.deliveryStatus === "failed" ? (
                     <button

@@ -57,7 +57,7 @@ export default async function RegisteredConversationPage({
               userName: conversation.user?.name ?? null,
               userEmail: conversation.user?.email ?? null,
             }}
-            initialMessages={serializeMessages(messages)}
+            initialMessages={serializeMessages(messages, viewer.kind)}
           />
         </div>
 

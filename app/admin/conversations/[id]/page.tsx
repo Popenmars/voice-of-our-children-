@@ -118,7 +118,7 @@ export default async function AdminConversationPage({
               userName: conversation.user?.name ?? null,
               userEmail: conversation.user?.email ?? null,
             }}
-            initialMessages={serializeMessages(messages)}
+            initialMessages={serializeMessages(messages, "admin")}
           />
         </div>
 

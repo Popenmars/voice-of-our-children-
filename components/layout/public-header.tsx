@@ -5,6 +5,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { NavLinks } from "@/components/layout/nav-links";
 import { QuickExit } from "@/components/layout/quick-exit";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { LogoutButton } from "@/components/layout/logout-button";
 
 export async function PublicHeader() {
   const session = await getSession();
@@ -35,6 +36,7 @@ export async function PublicHeader() {
               <Link href="/messages" className={buttonStyles("primary", "sm")}>
                 My messages
               </Link>
+              <LogoutButton variant="secondary" size="sm" />
             </div>
           ) : (
             <div className="hidden items-center gap-2 md:flex">

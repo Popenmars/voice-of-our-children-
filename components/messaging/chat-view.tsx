@@ -358,6 +358,8 @@ export function ChatView({ viewer, conversation, initialMessages }: ChatViewProp
         readAt: null,
         editedAt: null,
         deletedAt: null,
+        supersededAt: null,
+        editedVersionOfId: null,
         deliveryStatus: "pending",
         attachments: input.files.map((file, index) => ({
           id: `${tempId}-attachment-${index}`,
@@ -411,7 +413,15 @@ export function ChatView({ viewer, conversation, initialMessages }: ChatViewProp
           },
         );
         const payload = (await response.json().catch(() => null)) as
-          | { ok?: boolean; message?: string; data?: { message?: ClientMessage } }
+          | {
+              ok?: boolean;
+              message?: string;
+              data?: {
+                message?: ClientMessage;
+                original?: ClientMessage | null;
+                replacedMessageId?: string;
+              };
+            }
           | null;
         const updated = payload?.data?.message;
         if (!response.ok || !payload?.ok || !updated) {
@@ -420,11 +430,19 @@ export function ChatView({ viewer, conversation, initialMessages }: ChatViewProp
             error: payload?.message ?? "Your message could not be edited. Please try again.",
           };
         }
-        setMessages((previous) =>
-          previous
-            .map((entry) => (entry.id === updated.id ? updated : entry))
-            .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-        );
+        const original = payload.data?.original ?? null;
+        const replacedMessageId = payload.data?.replacedMessageId;
+        setMessages((previous) => {
+          const map = new Map(previous.map((entry) => [entry.id, entry]));
+          if (replacedMessageId && replacedMessageId !== updated.id && !original) {
+            map.delete(replacedMessageId);
+          }
+          if (original) map.set(original.id, original);
+          map.set(updated.id, updated);
+          return [...map.values()].sort(
+            (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+          );
+        });
         return { ok: true };
       } catch {
         return { ok: false, error: "Network error. Please try again." };
@@ -732,6 +750,7 @@ export function ChatView({ viewer, conversation, initialMessages }: ChatViewProp
               own &&
               !message.deliveryStatus &&
               !message.deletedAt &&
+              !message.supersededAt &&
               clockNow - new Date(message.createdAt).getTime() < MESSAGE_EDIT_WINDOW_MS;
 
             return (
@@ -755,6 +774,7 @@ export function ChatView({ viewer, conversation, initialMessages }: ChatViewProp
                   canManage={canManage}
                   onEditMessage={editMessage}
                   onDeleteMessage={deleteMessage}
+                  isAdminViewer={isAdmin}
                 />
               </div>
             );
